@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Test barre">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Test barre</title>
+<style>
+  :root { --sombre: #414046; --clair: #F2F1F7; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 17px/1.35 -apple-system, system-ui, sans-serif; }
+  body { background: var(--clair); }
+  body.m6[data-p="a"] { background: var(--sombre); }
+  html.m6[data-p="a"] { background: var(--sombre); }
+  .page { position: absolute; inset: 0; display: none; padding: 34px 22px 0; }
+  body[data-p="a"] #pa, body[data-p="b"] #pb { display: block; }
+  #pa { background: var(--sombre); color: #fff; }
+  #pb { background: var(--clair); color: #1c1c1e; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -.5px; margin-bottom: 6px; }
+  .sub { opacity: .65; font-size: 15px; margin-bottom: 26px; }
+  .card { border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; font-size: 15px; }
+  #pa .card { background: rgba(255,255,255,.1); }
+  #pb .card { background: #fff; }
+  /* les bandes en haut (selon la méthode) */
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 16px; z-index: 5; pointer-events: none; display: none; }
+  .bar.big { height: 44px; }
+  .bar.sombre { background: var(--sombre); }
+  .bar.clair { background: var(--clair); }
+  .bar.on { display: block; }
+  /* bas : changer de page + méthodes */
+  .dock { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 9;
+    background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border-radius: 22px; padding: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); color: #1c1c1e; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tabs button { flex: 1; height: 50px; border: 0; border-radius: 14px; font: 600 17px -apple-system, system-ui; }
+  #ga { background: var(--sombre); color: #fff; }
+  #gb { background: #e3e2ea; color: #1c1c1e; }
+  .meth { display: flex; gap: 6px; }
+  .meth button { flex: 1; height: 40px; border: 0; border-radius: 11px; background: #ececf1; color: #1c1c1e; font: 600 16px -apple-system, system-ui; }
+  .meth button.cur { background: #0a84ff; color: #fff; }
+  .what { font-size: 13px; color: #555; margin: 8px 4px 0; min-height: 34px; }
+</style>
+</head>
+<body data-p="a">
+<div class="page" id="pa"><h1>Page sombre</h1><p class="sub">Comme l'accueil</p><div class="card">Regarde la bande de l'heure quand tu changes de page.</div><div class="card">Elle doit changer en même temps que la page, sans reste.</div></div>
+<div class="page" id="pb"><h1>Page claire</h1><p class="sub">Comme le tableau</p><div class="card">Regarde la bande de l'heure quand tu changes de page.</div><div class="card">Elle doit changer en même temps que la page, sans reste.</div></div>
+<div id="bars"></div>
+<div class="dock">
+  <div class="tabs"><button id="ga" type="button">Sombre</button><button id="gb" type="button">Claire</button></div>
+  <div class="meth" id="meth"></div>
+  <p class="what" id="what"></p>
+</div>
+<script>
+const M = {
+  1: "1 · Comme l'appli aujourd'hui : une seule bande, sa couleur change.",
+  2: '2 · Deux bandes, une par page : on cache l\'une, on montre l\'autre.',
+  3: '3 · La bande est retirée puis remise neuve à chaque changement.',
+  4: '4 · Grand bandeau fixe en haut, un par page, échangés.',
+  5: '5 · Comme la 2, mais la bande change dès que le doigt touche le bouton.',
+  6: '6 · Aucune bande : seule la couleur du fond de la page change.'
+};
+const body = document.body, bars = document.getElementById('bars');
+let m = Number(localStorage.getItem('tb-m')) || 1;
+function mk(cls) { const d = document.createElement('div'); d.className = 'bar ' + cls; bars.append(d); return d; }
+function setup() {
+  bars.textContent = '';
+  document.documentElement.className = body.className = 'm' + m;
+  if (m === 1) mk('one');
+  if (m === 2 || m === 5) { mk('sombre s1'); mk('clair s1'); }
+  if (m === 4) { mk('big sombre'); mk('big clair'); }
+  paint(body.dataset.p);
+  document.querySelectorAll('#meth button').forEach(b => b.classList.toggle('cur', Number(b.dataset.m) === m));
+  document.getElementById('what').textContent = M[m];
+}
+// la couleur de la bande pour la page p
+function paint(p) {
+  const col = p === 'a' ? 'sombre' : 'clair';
+  if (m === 1) { const b = bars.firstChild; b.className = 'bar on ' + col; }
+  if (m === 2 || m === 4 || m === 5) bars.querySelectorAll('.bar').forEach(b => b.classList.toggle('on', b.classList.contains(col)));
+  if (m === 3) { bars.textContent = ''; const b = mk(col); b.classList.add('on'); }
+  if (m === 6) document.documentElement.dataset.p = p;
+}
+function go(p) { body.dataset.p = p; if (m !== 5) paint(p); else paint(p); }
+for (const [id, p] of [['ga', 'a'], ['gb', 'b']]) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', () => { if (m === 5) paint(p); });
+  el.addEventListener('click', () => go(p));
+}
+const mw = document.getElementById('meth');
+for (const k of Object.keys(M)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.m = k; b.textContent = k; b.addEventListener('click', () => { m = Number(k); localStorage.setItem('tb-m', m); setup(); }); mw.append(b); }
+setup();
+</script>
+</body>
+</html>

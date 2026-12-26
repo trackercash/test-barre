@@ -1,0 +1,1 @@
+{ "name": "Test barre B", "short_name": "Test barre B", "lang": "fr", "start_url": "b.html", "scope": "./", "display": "standalone", "background_color": "#414046", "theme_color": "#414046", "icons": [ { "src": "icon-b.png", "sizes": "180x180", "type": "image/png" } ] }
